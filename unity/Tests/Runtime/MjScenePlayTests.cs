@@ -101,6 +101,25 @@ public class MjScenePlayTests {
     yield return null; // should result in a new scene
     Assert.That(_scene.SceneRecreationAtLateUpdateRequested, Is.False);
   }
+
+  private unsafe float AngleToMjBody() {
+    var mjRotation = MjEngineTool.UnityQuaternion(
+        MjEngineTool.MjQuaternionAtEntry(_scene.Data->xquat, _body.MujocoId));
+    return Quaternion.Angle(_body.transform.rotation, mjRotation);
+  }
+
+  [UnityTest]
+  public IEnumerator DeferredTransformSyncWritesTransformsOncePerFrame() {
+    _scene.SyncTransformsEveryStep = false;
+    _joint.Velocity = 10;
+    _scene.CreateScene();
+    yield return new WaitForFixedUpdate();
+    yield return new WaitForFixedUpdate();
+    // The step that just ran moved the body, but the transform waits for Update.
+    Assert.That(AngleToMjBody(), Is.GreaterThan(0.1f));
+    yield return null; // Runs after all Update calls of the next frame.
+    Assert.That(AngleToMjBody(), Is.LessThan(1e-3f));
+  }
 }
 }
 #endif

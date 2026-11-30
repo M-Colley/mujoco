@@ -84,6 +84,16 @@ public class MjScene : MonoBehaviour {
   public event EventHandler<MjStepArgs> postUpdateEvent;
   public event EventHandler<MjStepArgs> preDestroyEvent;
 
+  // When false, StepScene skips the components that write Unity transforms (MjBody, MjGeom,
+  // MjSite) and Update writes these transforms once per rendered frame. All other components,
+  // including actuator controls and mocap poses, still sync after every step.
+  [Tooltip("Write body, geom and site transforms after every physics step. If false, write " +
+           "them once per rendered frame. Call SyncUnityToMjState() for up-to-date " +
+           "transforms between steps.")]
+  public bool SyncTransformsEveryStep = true;
+
+  private bool _transformSyncPending = false;
+
   protected unsafe void Start() {
     SceneRecreationAtLateUpdateRequested = false;
     CreateScene();
@@ -100,6 +110,12 @@ public class MjScene : MonoBehaviour {
   }
 
   public bool SceneRecreationAtLateUpdateRequested = false;
+
+  protected unsafe void Update() {
+    if (_transformSyncPending && Data != null) {
+      SyncComponents(transforms: true, others: false);
+    }
+  }
 
   protected unsafe void LateUpdate() {
     if (SceneRecreationAtLateUpdateRequested) {
@@ -194,11 +210,24 @@ public class MjScene : MonoBehaviour {
   }
 
   public unsafe void SyncUnityToMjState() {
+    SyncComponents(transforms: true, others: true);
+  }
+
+  private unsafe void SyncComponents(bool transforms, bool others) {
     foreach (var component in _orderedComponents) {
-      if (component != null && component.isActiveAndEnabled) {
+      if (component != null && component.isActiveAndEnabled &&
+          ((transforms && others) || (WritesTransform(component) ? transforms : others))) {
         component.OnSyncState(Data);
       }
     }
+    if (transforms) {
+      _transformSyncPending = false;
+    }
+  }
+
+  // These components only write their Unity transform from the MuJoCo state in OnSyncState.
+  private static bool WritesTransform(MjComponent component) {
+    return component is MjBody || component is MjGeom || component is MjSite;
   }
 
   // This must be called after every change in the Unity scene during runtime, in order to keep the
@@ -340,7 +369,12 @@ public class MjScene : MonoBehaviour {
     CheckForPhysicsException();
 
     Profiler.BeginSample("MjStep.OnSyncState");
-    SyncUnityToMjState();
+    if (SyncTransformsEveryStep) {
+      SyncUnityToMjState();
+    } else {
+      SyncComponents(transforms: false, others: true);
+      _transformSyncPending = true;
+    }
     Profiler.EndSample(); // MjStep.OnSyncState
     Profiler.EndSample(); // MjStep
   }

@@ -101,6 +101,12 @@ ___________________
 - The plug-in doesn’t support collision detection without physical presence, so there is no built-in notion of trigger
   colliders.  The presence or absence of a contact force can be read by adding a touch sensor and reading its
   ``SensorReading`` value (which will correspond to the normal force, see `touch sensor documentation <sensor-touch>`).
+- By default, ``MjScene`` writes the transforms of all ``MjBody``, ``MjGeom`` and ``MjSite`` components after every
+  physics step. If the fixed timestep is much shorter than the frame time, set ``MjScene.SyncTransformsEveryStep`` to
+  false to write these transforms once per rendered frame, in ``MjScene.Update``. Actuator controls, mocap poses, and
+  joint, tendon and sensor values still sync after every step. Scripts that read these transforms in ``FixedUpdate`` or
+  in ``MjScene`` events then see the pose of the previous frame. Such scripts should read ``MjScene.Data`` directly or
+  call ``MjScene.SyncUnityToMjState()``.
 
 .. _UDesign:
 
