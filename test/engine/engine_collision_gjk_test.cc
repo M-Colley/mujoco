@@ -1833,6 +1833,45 @@ TEST_F(MjGjkTest, EllipsoidEllipsoidPenetrating) {
   EXPECT_NEAR(dist, -0.00022548856248122027, kTolerance);
 }
 
+TEST_F(MjGjkTest, ShallowEllipsoidContactNormal) {
+  static constexpr char xml[] = R"(
+  <mujoco>
+    <option ccd_tolerance="1e-6" ccd_iterations="35"/>
+    <worldbody>
+      <body>
+        <freejoint/>
+        <geom type="ellipsoid" size=".010 .008 .006"/>
+      </body>
+      <body>
+        <freejoint/>
+        <geom type="ellipsoid" size=".004 .006 .005"/>
+      </body>
+    </worldbody>
+  </mujoco>)";
+
+  MjModelPtr model = LoadModelFromString(xml);
+  ASSERT_THAT(model, testing::NotNull());
+  MjDataPtr data = MakeData(model);
+
+  // Along (1, 1, 1), the support of an ellipsoid with radii r is r^2 / |r|.
+  // Move the second ellipsoid 6 micrometers inward from tangency.
+  mjtNum normal[3] = {1, 1, 1};
+  mju_normalize3(normal);
+  const mjtNum* a = model->geom_size;
+  const mjtNum* b = model->geom_size + 3;
+  for (int i = 0; i < 3; ++i) {
+    data->qpos[7 + i] = a[i] * a[i] / mju_norm3(a) +
+                        b[i] * b[i] / mju_norm3(b) - 6e-6 * normal[i];
+  }
+  mj_forward(model.get(), data.get());
+
+  ASSERT_EQ(data->ncon, 1);
+  const mjContact& contact = data->contact[0];
+  ASSERT_THAT(contact.geom, ElementsAre(0, 1));
+  EXPECT_LT(contact.dist, 0);
+  EXPECT_GT(mju_dot3(contact.frame, normal), 0);
+}
+
 TEST_F(MjGjkTest, EllipsoidEllipsoid) {
   static constexpr char xml[] = R"(
   <mujoco>
@@ -2227,12 +2266,16 @@ TEST_F(MjGjkTest, CylinderBoxBackFaceEdge) {
   std::vector<mjtNum> dir, pos;
   mjtNum dist;
   int ncons = Penetration(status1, dist, dir, pos, model, data, g1, g2, 0, 4);
-  ASSERT_EQ(ncons, 1);
+  ASSERT_EQ(ncons, 2);
 
   ncons = Penetration(status2, dist, dir, pos, model, data, g1, g2);
   ASSERT_EQ(ncons, 1);
 
-  EXPECT_MJTNUM_EQ(status1.x1[0], status2.x1[0]);
+  // One endpoint of the clipped cylinder edge is the single contact.
+  const mjtNum d0 = mju_dist3(status1.x1, status2.x1);
+  const mjtNum d1 = mju_dist3(status1.x1 + 3, status2.x1);
+  EXPECT_LT(mju_min(d0, d1), MjTol(kTolerance, kTolerance));
+  EXPECT_GT(mju_dist3(status1.x1, status1.x1 + 3), 0.2);
 }
 
 }  // namespace
