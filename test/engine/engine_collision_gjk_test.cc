@@ -2688,9 +2688,9 @@ TEST_F(MjGjkTest, BoxBoxMarginShallowMultiCCD) {
   EXPECT_NEAR(dist, -0.05, kTolerance);
   for (int i = 0; i < 4; ++i) {
     EXPECT_NEAR(status.dist[i], -0.05, kTolerance);
-    EXPECT_NEAR(dir[3*i+0], 0, kTolerance);
-    EXPECT_NEAR(dir[3*i+1], 0, kTolerance);
-    EXPECT_NEAR(dir[3*i+2], -1, kTolerance);
+    EXPECT_NEAR(dir[3 * i + 0], 0, kTolerance);
+    EXPECT_NEAR(dir[3 * i + 1], 0, kTolerance);
+    EXPECT_NEAR(dir[3 * i + 2], -1, kTolerance);
   }
   // clang-format off
   EXPECT_THAT(pos, Pointwise(DoubleNear(kTolerance), {-1.0,  1.0, 1.025,
@@ -2725,9 +2725,9 @@ TEST_F(MjGjkTest, BoxBoxMarginTouchingMultiCCD) {
   EXPECT_NEAR(dist, -0.1, kTolerance);
   for (int i = 0; i < 4; ++i) {
     EXPECT_NEAR(status.dist[i], -0.1, kTolerance);
-    EXPECT_NEAR(dir[3*i+0], 0, kTolerance);
-    EXPECT_NEAR(dir[3*i+1], 0, kTolerance);
-    EXPECT_NEAR(dir[3*i+2], -1, kTolerance);
+    EXPECT_NEAR(dir[3 * i + 0], 0, kTolerance);
+    EXPECT_NEAR(dir[3 * i + 1], 0, kTolerance);
+    EXPECT_NEAR(dir[3 * i + 2], -1, kTolerance);
   }
   // clang-format off
   EXPECT_THAT(pos, Pointwise(DoubleNear(kTolerance), {-1.0,  1.0, 1.0,
@@ -2762,9 +2762,9 @@ TEST_F(MjGjkTest, BoxBoxMarginDeepMultiCCD) {
   EXPECT_NEAR(dist, -0.2, kTolerance);
   for (int i = 0; i < 4; ++i) {
     EXPECT_NEAR(status.dist[i], -0.2, kTolerance);
-    EXPECT_NEAR(dir[3*i+0], 0, kTolerance);
-    EXPECT_NEAR(dir[3*i+1], 0, kTolerance);
-    EXPECT_NEAR(dir[3*i+2], -1, kTolerance);
+    EXPECT_NEAR(dir[3 * i + 0], 0, kTolerance);
+    EXPECT_NEAR(dir[3 * i + 1], 0, kTolerance);
+    EXPECT_NEAR(dir[3 * i + 2], -1, kTolerance);
   }
   // clang-format off
   EXPECT_THAT(pos, Pointwise(DoubleNear(kTolerance), {-1.0,  1.0, 0.95,
@@ -2978,10 +2978,10 @@ TEST_F(MjGjkTest, MeshMeshMarginMultiCCD) {
   EXPECT_NEAR(dist, -0.101, kTolerance);
   for (int i = 0; i < 4; ++i) {
     EXPECT_NEAR(status.dist[i], -0.101, kTolerance);
-    EXPECT_NEAR(dir[3*i+0], 0, kTolerance);
-    EXPECT_NEAR(dir[3*i+1], 0, kTolerance);
-    EXPECT_NEAR(dir[3*i+2], 1, kTolerance);
-    EXPECT_NEAR(pos[3*i+2], -0.0005, kTolerance);
+    EXPECT_NEAR(dir[3 * i + 0], 0, kTolerance);
+    EXPECT_NEAR(dir[3 * i + 1], 0, kTolerance);
+    EXPECT_NEAR(dir[3 * i + 2], 1, kTolerance);
+    EXPECT_NEAR(pos[3 * i + 2], -0.0005, kTolerance);
   }
 
   // deep penetration edge-face: distance = -0.01, margin = 0.1 -> depth = -0.11
@@ -2990,10 +2990,10 @@ TEST_F(MjGjkTest, MeshMeshMarginMultiCCD) {
   EXPECT_NEAR(dist, -0.11, kTolerance);
   for (int i = 0; i < 2; ++i) {
     EXPECT_NEAR(status.dist[i], -0.11, kTolerance);
-    EXPECT_NEAR(dir[3*i+0], 0, kTolerance);
-    EXPECT_NEAR(dir[3*i+1], 0, kTolerance);
-    EXPECT_NEAR(dir[3*i+2], 1, kTolerance);
-    EXPECT_NEAR(pos[3*i+2], -0.005, kTolerance);
+    EXPECT_NEAR(dir[3 * i + 0], 0, kTolerance);
+    EXPECT_NEAR(dir[3 * i + 1], 0, kTolerance);
+    EXPECT_NEAR(dir[3 * i + 2], 1, kTolerance);
+    EXPECT_NEAR(pos[3 * i + 2], -0.005, kTolerance);
   }
 }
 
