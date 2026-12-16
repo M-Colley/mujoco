@@ -2530,6 +2530,8 @@ mjtNum mjc_ccd(const mjCCDConfig* config, mjCCDStatus* status, mjCCDObj* obj1, m
   status->max_contacts = config->max_contacts < maxcon ? config->max_contacts : maxcon;
   status->dist_cutoff = config->dist_cutoff;
 
+  mjtNum deflate1 = 0, deflate2 = 0;
+
   // special handling for sphere, capsule, and margin (shrink to underlying geom)
   if (obj1->geom_type == mjGEOM_SPHERE || obj2->geom_type == mjGEOM_SPHERE ||
       obj1->geom_type == mjGEOM_CAPSULE || obj2->geom_type == mjGEOM_CAPSULE ||
@@ -2601,6 +2603,11 @@ mjtNum mjc_ccd(const mjCCDConfig* config, mjCCDStatus* status, mjCCDObj* obj1, m
       return 0;
     }
 
+    if (obj1->geom_type != mjGEOM_HFIELD && obj2->geom_type != mjGEOM_HFIELD) {
+      deflate1 = obj1->geom >= 0 && margin1 < 0 ? 0.5 * margin1 : 0;
+      deflate2 = obj2->geom >= 0 && margin2 < 0 ? 0.5 * margin2 : 0;
+    }
+
     // deep penetration, reset initial conditions and rerun GJK + EPA
     status->gjk_iterations = 0;
     obj1->center(status->x1, obj1);
@@ -2648,9 +2655,17 @@ mjtNum mjc_ccd(const mjCCDConfig* config, mjCCDStatus* status, mjCCDObj* obj1, m
     // simplex not on boundary (objects are penetrating)
     if (!ret) {
       Face* face = epa(status, &pt, obj1, obj2);
+      // In 3.17 the penetration normal is derived from the EPA witness points.
+      if (face && (deflate1 || deflate2)) {
+        mjtNum normal[3];
+        sub3(normal, status->x1, status->x2);
+        mju_normalize3(normal);
+        inflate(status->nx, status->x1, status->x2, status->dist,
+                deflate1, deflate2, normal);
+      }
 
       // get multiple contacts if requested
-      if (config->max_contacts > 1 && face) {
+      if (config->max_contacts > 1 && face && status->dist[0] < 0) {
         status->nx = mjc_multicontact(obj1, obj2, status->x1, status->x2, status->dist,
                                       status->max_contacts, config->nmeshdegmax,
                                       config->npolygonmax, config->buffer);
